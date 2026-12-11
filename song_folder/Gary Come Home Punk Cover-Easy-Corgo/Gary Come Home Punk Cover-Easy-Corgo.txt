@@ -214,3 +214,10 @@ Audio Path: song_folder/Gary Come Home Punk Cover-Easy-Corgo/Gary-Come-Home-Punk
 29242, 31879, 8, 1
 85340, 90614, 8, 1
 90614, 90614, 1, 8
+
+// Editor Breakpoint Ordering
+// time, bpm, ramp
+[Breakpoints]
+0, 182.0, False
+75, 182.0, False
+100000, 182.0, False

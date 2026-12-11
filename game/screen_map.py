@@ -11,6 +11,8 @@ def map_loader(screen):
     global in_editor
     if constants.EDITOR_START_TIME != 0:
         in_editor = True
+    else:
+        in_editor = False
 
     if not in_editor:
         pygame.display.set_caption(constants.SELECTED_TILE.title)
@@ -79,6 +81,8 @@ def map_loader(screen):
     tick_sound.set_volume(game_settings["sfx_volume"])
     whistle_sound = pygame.mixer.Sound(constants.WHISTLE_SOUND_PATH)
     whistle_sound.set_volume(game_settings["sfx_volume"])
+    miss_sound = pygame.mixer.Sound(constants.MISS_SOUND_PATH)
+    miss_sound.set_volume(game_settings["sfx_volume"])
     if not in_editor:
         hit_object_data = get_game_objects.parse_file(constants.SELECTED_TILE.song_data_path)
     else:
@@ -246,7 +250,21 @@ def map_loader(screen):
         screen.blit(dark_map_background, (0, 0))
 
         # Event handling
-        for event in pygame.event.get():
+        event_list = pygame.event.get()
+        lane_actions = {"key_1", "key_2", "key_3"}
+        note_input_window_ms = constants.HIT_WINDOW * constants.MISS_WINDOW_RATIO
+        expected_lane_actions = {
+            utils.convert_int_to_key(note.key)
+            for note in hit_object_data["HitObjects"]
+            if abs(current_time_ms - note.time) <= note_input_window_ms
+            or (
+                note.duration > 0
+                and note.hold_started
+                and note.time <= current_time_ms <= note.time + note.duration
+            )
+        }
+
+        for event in event_list:
             if event.type == pygame.QUIT:
                 pygame.quit()
                 sys.exit()
@@ -254,11 +272,20 @@ def map_loader(screen):
                 if event.key == pygame.K_ESCAPE:
                     if in_editor:
                         metadata, objectdata, bpdata = utils.parse_song_file(constants.EDITOR_MAP_PATH)
-                        return states.EDITOR, metadata, objectdata, constants.EDITOR_MAP_PATH 
+                        return states.EDITOR, metadata, objectdata, bpdata, constants.EDITOR_MAP_PATH
                     paused = True
                     continue
 
                 key_str = utils.get_action_from_key(event.key)
+                # Handle Ghost Taps
+                if (
+                    key_str in lane_actions
+                    and expected_lane_actions
+                    and key_str not in expected_lane_actions
+                ):
+                    counters["combo_counter"].value = 0
+                    counters["combo_counter"].update_text_surface()
+                    counters["percentage_counter"].add_hit(0)
                 for note in hit_object_data["HitObjects"]:
                     if note.hit or note.miss or note.hold_complete or not note.is_on_screen(current_time_ms, screen.get_height()):
                         continue
@@ -273,10 +300,8 @@ def map_loader(screen):
                                 evaluate_note(screen, note, current_time_ms, counters["point_counter"], counters["percentage_counter"], counters["combo_counter"])
                             else:
                                 note.miss = True
-                                hit_sound.play()
+                                play_miss_sound_smart(counters["combo_counter"], miss_sound)
                                 evaluate_note(screen, note, current_time_ms, counters["point_counter"], counters["percentage_counter"], counters["combo_counter"])
-                    elif note.duration == 0 and utils.convert_int_to_key(note.key) != key_str:
-                        print("false")
 
                     # HOLD note
                     elif utils.convert_int_to_key(note.key) == key_str:
@@ -321,31 +346,41 @@ def map_loader(screen):
             # TAP note auto-miss
             if note.duration == 0 and current_time_ms - note.time > constants.HIT_WINDOW:
                 note.miss = True
+                play_miss_sound_smart(counters["combo_counter"], miss_sound)
                 evaluate_note(screen, note, current_time_ms, counters["point_counter"], counters["percentage_counter"], counters["combo_counter"])
 
 
             # HOLD note auto-miss if never started
             elif note.duration > 0 and not note.hold_started and current_time_ms > note.time + note.duration + constants.HIT_WINDOW:
                 note.miss = True
+                play_miss_sound_smart(counters["combo_counter"], miss_sound)
                 evaluate_note(screen, note, current_time_ms, counters["point_counter"], counters["percentage_counter"], counters["combo_counter"])
 
         # Draw notes
         for note in hit_object_data["HitObjects"]:
             note.draw(screen, current_time_ms)
         
-        for laser in hit_object_data["LaserObjects"]:
+        lasers = hit_object_data["LaserObjects"]
+        for laser_index, laser in enumerate(lasers):
+            wait_time = constants.CURSOR_SNAP_WAIT_MS
+            prev = lasers[laser_index - 1] if laser_index > 0 else None
+
+            if (
+                prev
+                and prev.end_time < laser.start_time
+                and prev.artificial_end_time + wait_time < current_time_ms < laser.start_time
+                and not laser.cursor_positioned
+            ):
+                laser.cursor_positioned = True
+                cursor.set_position(laser.start_pos)
+                cursor.left_edge = cursor.position_x
+                cursor.right_edge = cursor.position_x + cursor.length
+
             if laser.completed or not laser.is_on_screen(current_time_ms, screen.get_height(), margin=100):
                 continue
 
             laser.draw(screen, current_time_ms)
             evaluate_laser(screen, laser, cursor, current_time_ms, tick_sound, whistle_sound, counters["point_counter"], counters["percentage_counter"], counters["combo_counter"])
-            # Set position of cursor 
-            prev = laser.prev_laser
-            wait_time = constants.CURSOR_SNAP_WAIT_MS
-
-            if not laser.is_chained_from_prev and prev and prev.artificial_end_time + wait_time < current_time_ms and not laser.cursor_positioned:
-                laser.cursor_positioned = True
-                cursor.set_position(laser.start_pos)
         
         # Draw lanes and counters
         screen.blit(map_lines_outline, (utils.scale_x(x_center - 200), 0))
@@ -372,7 +407,7 @@ def map_loader(screen):
                 active_popup = None 
                 player.stop()
                 metadata, objectdata, bpdata = utils.parse_song_file(constants.EDITOR_MAP_PATH)
-                return states.EDITOR, metadata, objectdata, constants.EDITOR_MAP_PATH 
+                return states.EDITOR, metadata, objectdata, bpdata, constants.EDITOR_MAP_PATH
 
 
 
@@ -731,3 +766,8 @@ def finalize_chain(chain):
     for laser in chain:
         laser.chain_first = first
         laser.chain_last = last
+
+
+def play_miss_sound_smart(combo_counter, miss_sound):
+    if combo_counter.value > 10:
+        miss_sound.play()

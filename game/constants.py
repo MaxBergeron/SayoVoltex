@@ -43,6 +43,7 @@ LASER_THICKNESS = 50
 
 SELECTED_TILE = None
 HIT_SOUND_PATH = "assets/skin/hit_sound.wav"
+MISS_SOUND_PATH = "assets/skin/miss_sound.wav"
 TICK_SOUND_PATH = "assets/skin/tick_sound.wav"
 WHISTLE_SOUND_PATH = "assets/skin/whistle_sound.wav"
 
