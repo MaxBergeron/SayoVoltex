@@ -1,5 +1,5 @@
 import pygame, sys, os
-from game import button, music_player, settings, states, utils, constants, song_tile, map_details
+from game import button, music_player, settings, states, utils, constants, song_tile, map_details, score_records
 
 
 
@@ -24,6 +24,7 @@ def play_menu(screen):
 
     selected_tile = None
     player = None
+    recent_scores = []
 
     song_folder = "song_folder"
     for entry in os.listdir(song_folder):
@@ -56,7 +57,7 @@ def play_menu(screen):
             b.update(screen)
 
         if selected_tile is not None:
-            map_info.update(screen)
+            map_info.update(screen, recent_scores)
 
         # Handle Events
         for event in pygame.event.get():
@@ -78,6 +79,11 @@ def play_menu(screen):
                         player.play()
                         if selected_tile != tile:
                             selected_tile = tile
+                            try:
+                                recent_scores = score_records.load_recent_scores(tile.song_folder_path)
+                            except OSError as error:
+                                recent_scores = []
+                                utils.show_error_modal(screen, "Could not read score: " + str(error))
 
                             map_info.title = tile.title
                             map_info.artist = tile.artist

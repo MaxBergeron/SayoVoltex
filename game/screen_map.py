@@ -1,5 +1,5 @@
 import pygame, sys, threading, time
-from game import button, settings, states, constants, utils, music_player, get_game_objects, map_counters, game_objects, laser_cursor, song_tile, metronome, rhythm_stabalizer
+from game import button, settings, states, constants, utils, music_player, get_game_objects, map_counters, game_objects, laser_cursor, song_tile, metronome, rhythm_stabalizer, score_records
 
 active_popup = None
 countdown_popup = None
@@ -98,7 +98,10 @@ def map_loader(screen):
     if not in_editor:
         audio_file_path = utils.convert_to_different_audio_type(constants.SELECTED_TILE.audio_path, "wav")
         player = music_player.MusicPlayer(audio_file_path)
-        player.load
+        loaded, error = player.load()
+        if not loaded:
+            utils.show_error_modal(screen, str(error))
+            return states.PLAY
     else:
         editor_audio_path = utils.convert_to_different_audio_type(editor_metadata.get("Audio Path", "NULL"), "ogg")
         player = music_player.MusicPlayer(editor_audio_path)
@@ -400,6 +403,10 @@ def map_loader(screen):
             if current_time_ms >= constants.SELECTED_TILE.length * 1000:
                 active_popup = None 
                 player.stop()
+                try:
+                    score_records.save_score(constants.SELECTED_TILE.song_folder_path, counters)
+                except OSError as error:
+                    utils.show_error_modal(screen, "Could not save score: " + str(error))
                 return (states.MAP_COMPLETE, counters)
         else:
             editor_song_length = int(editor_metadata.get("Length") or 0)

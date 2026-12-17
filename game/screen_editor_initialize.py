@@ -361,6 +361,7 @@ def ensure_audio_pair(file_path, folder_path):
             subprocess.run([
                 "ffmpeg", "-y",
                 "-i", ogg_path,
+                "-vn",
                 wav_path
             ], check=True)
         return wav_path, ogg_path
@@ -369,12 +370,13 @@ def ensure_audio_pair(file_path, folder_path):
         # mp3 or something else
         # convert to both
         if not os.path.exists(wav_path):
-            subprocess.run(["ffmpeg", "-y", "-i", file_path, wav_path], check=True)
+            subprocess.run(["ffmpeg", "-y", "-i", file_path, "-vn", wav_path], check=True)
 
         if not os.path.exists(ogg_path):
             subprocess.run([
                 "ffmpeg", "-y",
                 "-i", file_path,
+                "-vn",
                 "-c:a", "libvorbis",
                 "-qscale:a", "5",
                 ogg_path

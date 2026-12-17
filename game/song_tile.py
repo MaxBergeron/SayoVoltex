@@ -5,6 +5,7 @@ class SongTile:
     def __init__(self, song_folder_path, cover):
 
         self.cover = cover
+        self.song_folder_path = song_folder_path
 
         self.song_data_path = self.find_song_metadata(song_folder_path)
 

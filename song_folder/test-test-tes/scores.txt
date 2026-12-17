@@ -1,0 +1,45 @@
+Completed: DEMO 1
+Score: 7200
+Accuracy: 89.4%
+Perfect: 12
+Good: 3
+Ok: 2
+Miss: 1
+Max Combo: 15
+
+Completed: DEMO 2
+Score: 8100
+Accuracy: 91.2%
+Perfect: 14
+Good: 2
+Ok: 1
+Miss: 1
+Max Combo: 17
+
+Completed: DEMO 3
+Score: 8750
+Accuracy: 93.8%
+Perfect: 14
+Good: 3
+Ok: 1
+Miss: 0
+Max Combo: 18
+
+Completed: DEMO 4
+Score: 9400
+Accuracy: 96.1%
+Perfect: 16
+Good: 2
+Ok: 0
+Miss: 0
+Max Combo: 20
+
+Completed: DEMO 5
+Score: 10250
+Accuracy: 98.2%
+Perfect: 18
+Good: 1
+Ok: 0
+Miss: 0
+Max Combo: 22
+

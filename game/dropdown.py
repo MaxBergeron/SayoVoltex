@@ -28,7 +28,7 @@ class Dropdown:
         if event.type == pygame.KEYDOWN:
             if self.popup_mode == "add_breakpoint":
                 if event.key == pygame.K_RETURN:
-                    parts = self.user_input.strip().split(" ")
+                    parts = self.user_input.replace(",", " ").split()
 
                     if len(parts) >= 2:
                         try:
